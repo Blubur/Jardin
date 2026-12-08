@@ -306,6 +306,12 @@ export default function AdminCatalogoPage() {
           </Link>
 
           <p className="mt-6 px-3 pb-2 text-xs font-medium text-white/45">Gestión</p>
+          <Link
+            href="/admin/pedidos"
+            className="block rounded-md border-l-2 border-transparent px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"
+          >
+            Pedidos
+          </Link>
           <span
             aria-current="page"
             className="flex w-full items-center justify-between rounded-md border-l-2 border-[#B59A68] bg-white/10 px-3 py-2 text-sm text-white"

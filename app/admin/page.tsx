@@ -383,6 +383,14 @@ export default function AdminPage() {
             </li>
             <li>
               <Link
+                href="/admin/pedidos"
+                className="block rounded-md border-l-2 border-transparent px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"
+              >
+                Pedidos
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/admin/catalogo"
                 className="block rounded-md border-l-2 border-transparent px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"
               >
@@ -417,6 +425,13 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <Link
+              href="/admin/pedidos"
+              className={`${BTN_SECUNDARIO} md:hidden`}
+            >
+              Pedidos
+            </Link>
+
             {/* Selector de sección en móvil */}
             <select
               aria-label="Sección"
