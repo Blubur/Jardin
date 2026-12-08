@@ -13,7 +13,7 @@ export const CAPITULOS: Capitulo[] = [
     numero: 1,
     titulo: "Capítulo",
     descripcion:
-      "Esta opcción permite comprar los capítulos de forma individual sin función de suscripción. Quizás resulte tedioso venir a pedir tu sobre cada mes, pero es la única forma de pagar con Bizum que existe actualmente.\n\nPuedes elegir más de un solo capítulo en la misma compra añadiendo tantos productos como quieras y indicando el número en el campo Otros DatabaseIcon.",
+      "Esta opción permite comprar los capítulos de forma individual sin función de suscripción. Quizás resulte tedioso venir a pedir tu sobre cada mes, pero es la única forma de pagar con Bizum que existe actualmente.\n\nPuedes elegir más de un solo capítulo en la misma compra añadiendo tantos productos como quieras y indicando el número de cada uno.",
     precio: 18.50,
     imagenes: [
       "/capitulos/capitulo-1/1.jpeg",

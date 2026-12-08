@@ -1,97 +1,77 @@
 # El Jardín de las Herederas — web
 
-Escaparate + registro + panel de usuario para la entrega mensual de
-"El Jardín de las Herederas".
+Web de "El Jardín de las Herederas": escaparate, venta de la suscripción
+mensual, capítulos sueltos y regalos de Navidad, y un panel de
+administración para la autora.
 
-## Puesta en marcha
+Se vende **sin registro**: los botones de compra llevan a enlaces de pago
+de Stripe (buy.stripe.com) y un aviso de Stripe (`/api/webhook`) apunta
+cada pago en Supabase.
 
-1. Instala dependencias:
-   ```
-   npm install
-   ```
-2. Crea un proyecto gratuito en https://supabase.com
-3. Copia `.env.local.example` como `.env.local` y rellena
-   `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   (los encuentras en Project Settings → API de tu proyecto de Supabase).
-4. En el editor SQL de Supabase, crea la tabla de suscripciones:
-   ```sql
-   create table suscripciones (
-     user_id uuid primary key references auth.users(id),
-     stripe_customer_id text,
-     stripe_subscription_id text,
-     plan text,
-     estado text,
-     capitulo_actual integer
-   );
+Hecha con Next.js 14, TypeScript y Tailwind. Usa Supabase (datos, inicio de
+sesión de la administración, imágenes) y Stripe (pagos). Se publica en
+Vercel: cada cambio que entra en `main` se despliega solo.
 
-   alter table suscripciones enable row level security;
+## Dónde se cambia cada cosa
 
-   create policy "Cada usuaria ve solo su fila"
-     on suscripciones for select
-     using (auth.uid() = user_id);
-   ```
-5. En el mismo SQL Editor, crea también la tabla de perfiles (dirección
-   postal obligatoria, teléfono opcional):
-   ```sql
-   create table perfiles (
-     user_id uuid primary key references auth.users(id),
-     direccion_postal text not null,
-     telefono text
-   );
+- **Textos, imágenes y preguntas frecuentes:** en la web, desde `/admin`.
+- **Catálogo de capítulos:** en la web, desde `/admin/catalogo`.
+  `lib/catalogo.ts` solo se usa si la tabla del catálogo no responde.
+- **Precios, enlaces y fecha límite de Navidad:** `lib/regalos.ts`.
+- **Enlaces de pago de la suscripción y los capítulos:**
+  `components/BotonPago.tsx`.
+- **Enlace al portal de clientes de Stripe:** `lib/enlaces.ts`.
 
-   alter table perfiles enable row level security;
+## Páginas
 
-   create policy "Cada usuaria ve y edita solo su perfil"
-     on perfiles for all
-     using (auth.uid() = user_id)
-     with check (auth.uid() = user_id);
-   ```
-6. En Authentication → URL Configuration, añade la URL de tu web
-   (en local: `http://localhost:3000`, en producción la de Vercel) tanto
-   en "Site URL" como en "Redirect URLs" — si no, el enlace de "he
-   olvidado mi contraseña" no funcionará.
-7. Arranca en local:
-   ```
-   npm run dev
-   ```
-   y abre http://localhost:3000
-
-## Páginas incluidas
-
-- `/` — escaparate del proyecto
-- `/registro` — alta (nick, nombre completo, correo, contraseña) e inicio
-  de sesión, con enlace a recuperación de contraseña
-- `/recuperar` — solicitar el correo de restablecimiento de contraseña
-- `/actualizar-contrasena` — página a la que llega el enlace del correo
-  para elegir la nueva contraseña
-- `/completar-perfil` — dirección postal (obligatoria) y teléfono
-  (opcional); el panel redirige aquí si falta
-- `/panel` — plan, estado y capítulo actual de la usuaria (protegido)
+- `/` — portada con todo el escaparate en una sola página.
+- `/catalogo`, `/carrito` — capítulos sueltos.
+- `/faq`, `/faq-amigo-invisible`, `/politicas`, `/contacto`.
+- `/admin`, `/admin/catalogo` — administración (solo cuentas de la tabla
+  `admins`).
+- `/registro`, `/login`, `/recuperar`, `/actualizar-contrasena`,
+  `/completar-perfil`, `/perfil`, `/panel` — páginas de la época con
+  cuentas de usuaria; siguen en el código pero la web ya no las enlaza para
+  comprar.
 
 ## Aviso de Stripe (quién ha pagado)
 
 `/api/webhook` recibe los avisos de Stripe y guarda cada pago en Supabase,
 con el correo, el nombre y la dirección que la clienta escribe en Stripe:
 
-- tabla `pedidos`: una fila por cada pago completado;
+- tabla `pedidos`: una fila por cada pago completado, con la casilla
+  `enviado`;
 - tabla `suscriptoras`: una fila por suscripción, con su estado al día.
 
-Para ponerlo en marcha:
+Configuración (ya hecha en producción):
 
-1. En Supabase → SQL Editor, ejecuta `supabase/pedidos.sql`.
-2. En Stripe → Desarrolladores → Webhooks, añade un endpoint con la URL
-   `https://TU-DOMINIO/api/webhook` y estos eventos:
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`.
-3. Copia el "secreto de firma" del endpoint (`whsec_...`) y ponlo en Vercel
-   como `STRIPE_WEBHOOK_SECRET`. También hacen falta `STRIPE_SECRET_KEY`,
-   `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
-4. Para que llegue la dirección, activa "Recoger dirección de envío" en cada
-   enlace de pago de Stripe.
+1. En Supabase → SQL Editor, ejecutar `supabase/pedidos.sql`.
+2. En Stripe → Desarrolladores → Webhooks, un endpoint con la URL
+   `https://www.jardindelasherederas.es/api/webhook` y los eventos
+   `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated` y `customer.subscription.deleted`
+   (y `checkout.session.async_payment_succeeded` si algún día se acepta
+   domiciliación SEPA).
+3. En cada enlace de pago de Stripe, activar "Recoger dirección de envío".
 
-## Despliegue
+## Variables de entorno (Vercel → Settings → Environment Variables)
 
-Sube el repositorio a GitHub y conéctalo a Vercel (plan gratuito).
-Añade las mismas variables de `.env.local` en Vercel → Settings →
-Environment Variables.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_PRICE_SUSCRIPCION`, `STRIPE_PRICE_CAPITULO`,
+  `STRIPE_COUPON_PREVENTA` (solo para las páginas antiguas con cuenta)
+- `NEXT_PUBLIC_SITE_URL`
+
+Márcalas también para **Preview** si quieres que las vistas previas de los
+PR compilen: sin ellas `next build` falla.
+
+## Trabajar en local
+
+```
+npm install
+npm run dev
+```
+
+con un `.env.local` que tenga las mismas variables, y abre
+http://localhost:3000.

@@ -6,7 +6,7 @@ export const PRECIO_CAPITULO = 18.5;
 
 // Oferta de Navidad
 export const PRECIO_CARTA_NAVIDAD = 18;
-export const PRECIO_PACK_DOBLE = 34; // dos cartas (revisa este precio: es un ejemplo)
+export const PRECIO_PACK_DOBLE = 34; // dos cartas
 export const PRECIO_REGALO_3_MESES = 48;
 
 // Payment Links de Stripe (pago único). Pega aquí cada enlace cuando lo crees.
