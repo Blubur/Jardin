@@ -68,14 +68,27 @@ Escaparate + registro + panel de usuario para la entrega mensual de
   (opcional); el panel redirige aquí si falta
 - `/panel` — plan, estado y capítulo actual de la usuaria (protegido)
 
-## Pendiente (siguiente fase, con Stripe)
+## Aviso de Stripe (quién ha pagado)
 
-- Página `/#planes` con los precios reales.
-- Ruta `/api/stripe/checkout` para iniciar el pago.
-- Ruta `/api/stripe/webhook` para que Stripe actualice la tabla
-  `suscripciones` automáticamente.
-- Ruta `/api/stripe/portal` para el botón "Ver facturas" del panel,
-  que redirige al Customer Portal de Stripe.
+`/api/webhook` recibe los avisos de Stripe y guarda cada pago en Supabase,
+con el correo, el nombre y la dirección que la clienta escribe en Stripe:
+
+- tabla `pedidos`: una fila por cada pago completado;
+- tabla `suscriptoras`: una fila por suscripción, con su estado al día.
+
+Para ponerlo en marcha:
+
+1. En Supabase → SQL Editor, ejecuta `supabase/pedidos.sql`.
+2. En Stripe → Desarrolladores → Webhooks, añade un endpoint con la URL
+   `https://TU-DOMINIO/api/webhook` y estos eventos:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`.
+3. Copia el "secreto de firma" del endpoint (`whsec_...`) y ponlo en Vercel
+   como `STRIPE_WEBHOOK_SECRET`. También hacen falta `STRIPE_SECRET_KEY`,
+   `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
+4. Para que llegue la dirección, activa "Recoger dirección de envío" en cada
+   enlace de pago de Stripe.
 
 ## Despliegue
 
