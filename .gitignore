@@ -7,3 +7,4 @@ node_modules/
 .next
 node_modules
 node_modules
+tsconfig.tsbuildinfo
