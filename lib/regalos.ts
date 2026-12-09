@@ -22,3 +22,11 @@ export const FECHA_LIMITE_NAVIDAD = "2026-12-15";
 
 // Texto de la etiqueta de edición limitada (cámbialo o déjalo vacío para quitarla)
 export const ETIQUETA_EDICION_LIMITADA = "Sobre de Navidad · edición limitada";
+
+// true mientras no haya pasado el último día para pedir (hora de España).
+// Se usa para poner los regalos delante: botón de arriba, portada y franja de aviso.
+export function navidadActiva(ahora: Date = new Date()): boolean {
+  if (!FECHA_LIMITE_NAVIDAD) return false;
+  const fin = new Date(`${FECHA_LIMITE_NAVIDAD}T23:59:59+01:00`).getTime();
+  return !isNaN(fin) && ahora.getTime() <= fin;
+}

@@ -334,3 +334,23 @@ body::after {
   padding-left: var(--margen-pagina);
   padding-right: var(--margen-pagina);
 }
+
+/* ===== Impresión (tarjeta regalo) ===== */
+@media print {
+  .no-imprimir,
+  .pie-web {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #2b2420 !important;
+  }
+  .tarjeta-regalo {
+    margin-top: 0;
+    break-inside: avoid;
+  }
+  .tarjeta-regalo .kicker,
+  .tarjeta-regalo .titulo-2 {
+    color: #8a6a2f !important;
+  }
+}
