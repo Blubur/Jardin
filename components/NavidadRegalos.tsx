@@ -134,7 +134,22 @@ export default function NavidadRegalos() {
               Sin renovación automática: al terminar los tres meses no se cobra
               nada más. En la dirección de envío, pon la de la persona que lo
               recibe.
-              {fechaTexto && ` Pídelo antes del ${fechaTexto} para que llegue antes de Navidad.`}
+            </p>
+            {fechaTexto && (
+              <p className="texto mt-3">
+                <strong className="font-semibold text-corte-pergamino">¿Cuándo llega?</strong>{" "}
+                Los regalos no esperan al envío de cada mes: el primer sobre sale
+                en cuanto lo pides, así que si lo pides antes del {fechaTexto} llega
+                antes de Navidad. Los otros dos llegan con los envíos de enero y
+                febrero.
+              </p>
+            )}
+            <p className="texto-suave mt-3">
+              ¿Quieres tener algo que dar en mano el día del regalo?{" "}
+              <Link href="/tarjeta-regalo" className="underline underline-offset-4 hover:text-corte-pergamino">
+                Imprime la tarjeta regalo
+              </Link>
+              .
             </p>
             <div className="mt-8 sm:max-w-sm">
               <BotonRegalo clave="regalo-3-meses" className={BOTON}>

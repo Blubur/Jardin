@@ -7,7 +7,7 @@ export default function CuentaAtras({ fecha }: { fecha: string }) {
 
   useEffect(() => {
     function calcular() {
-      const fin = new Date(`${fecha}T23:59:59`).getTime();
+      const fin = new Date(`${fecha}T23:59:59+01:00`).getTime();
       const resto = fin - Date.now();
       if (isNaN(fin) || resto <= 0) {
         setTexto("");

@@ -4,6 +4,7 @@ import { EB_Garamond, Barlow, Cormorant_Garamond } from "next/font/google";
 import localFont from "next/font/local";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import FranjaNavidad from "@/components/FranjaNavidad";
 
 const ebGaramond = EB_Garamond({
   subsets: ["latin"],
@@ -50,6 +51,7 @@ export default function RootLayout({
     >
       <body className="bg-corte-fondo text-corte-pergamino font-body">
         <Navbar />
+        <FranjaNavidad />
         <div className="min-h-screen">{children}</div>
         <Footer />
       </body>

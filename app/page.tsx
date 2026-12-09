@@ -8,6 +8,7 @@ import { cargarContenido } from "@/lib/contenido";
 import { defecto } from "@/lib/camposEditables";
 import { supabase } from "@/lib/supabaseClient";
 import { CAPITULOS } from "@/lib/catalogo";
+import { navidadActiva } from "@/lib/regalos";
 
 export const revalidate = 0;
 
@@ -16,7 +17,7 @@ const NUEVOS: Record<string, string> = {
   "edicion.kicker": "La entrega en curso",
   "edicion.titulo": "Así llega tu sobre",
   "edicion.texto":
-    "Cada mes recibes en tu buzón un capítulo nuevo del Jardín de las heredras y la papelería que lo acompaña, lejos de las prisas de las pantallas.",
+    "Cada mes recibes en tu buzón un capítulo nuevo del Jardín de las Herederas y la papelería que lo acompaña, lejos de las prisas de las pantallas.",
   "incluye.titulo": "En cada entrega encontrarás",
   "incluye.1.titulo": "Un capítulo nuevo",
   "incluye.1.texto": "La historia de Alondra y la Corte, impresa y lista para leer.",
@@ -48,6 +49,7 @@ export default async function Home() {
   const disponibles = CAPITULOS.filter((x) => x.disponible);
   const capActual = disponibles[disponibles.length - 1];
   const imagenHero = c["home.imagen"];
+  const navidad = navidadActiva();
 
   return (
     <main className="inicio">
@@ -60,12 +62,26 @@ export default async function Home() {
             <h1 className="titulo-1">{t("home.titulo")}</h1>
             <p className="texto-destacado mt-6 whitespace-pre-line">{t("home.intro")}</p>
             <div className="mt-10 flex flex-wrap gap-4">
-              <Link href="#planes" className="boton boton-primario">
-                Suscríbete
-              </Link>
-              <Link href="#como-funciona" className="boton boton-secundario">
-                ¿Cómo funciona?
-              </Link>
+              {/* Hasta la fecha límite de Navidad, el botón principal lleva a los regalos */}
+              {navidad ? (
+                <>
+                  <Link href="#amigo-invisible" className="boton boton-primario">
+                    Regalos de Navidad
+                  </Link>
+                  <Link href="#planes" className="boton boton-secundario">
+                    Suscríbete
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="#planes" className="boton boton-primario">
+                    Suscríbete
+                  </Link>
+                  <Link href="#como-funciona" className="boton boton-secundario">
+                    ¿Cómo funciona?
+                  </Link>
+                </>
+              )}
             </div>
           </Reveal>
 
