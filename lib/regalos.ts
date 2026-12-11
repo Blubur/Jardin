@@ -2,18 +2,24 @@
 
 // Precio normal de la suscripción mensual y del capítulo suelto (para calcular lo que se ahorra)
 export const PRECIO_MENSUAL = 18.5;
-export const PRECIO_CAPITULO = 18.5;
+export const PRECIO_CAPITULO = 21.5;
 
 // Oferta de Navidad
 export const PRECIO_CARTA_NAVIDAD = 18;
 export const PRECIO_PACK_DOBLE = 34; // dos cartas
 export const PRECIO_REGALO_3_MESES = 48;
 
+// Plan de 3 meses en un solo pago, todo el año (para ti o para regalar)
+export const PRECIO_3_MESES = 51;
+
 // Payment Links de Stripe (pago único). Pega aquí cada enlace cuando lo crees.
 export const ENLACES_REGALO: Record<string, string> = {
   "regalo-carta": "https://buy.stripe.com/bJeaEWcry7ax2nrdtg14404",
   "regalo-pack-2": "https://buy.stripe.com/9B6cN4dvC0M99PTfBo14405",
   "regalo-3-meses": "https://buy.stripe.com/aFaaEW4Z6fH32nr2OC14406",
+  // Pega aquí el Payment Link de Stripe de los 3 meses a 51 € (pago único).
+  // Mientras esté vacío, después de Navidad no se muestra la tarjeta de 3 meses.
+  "tres-meses": "",
 };
 
 // Último día para pedir y que llegue antes de Navidad, con formato AAAA-MM-DD (por ejemplo "2026-12-12").

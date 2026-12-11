@@ -8,7 +8,7 @@ export default function BotonRegalo({
   className,
   children,
 }: {
-  clave: "regalo-carta" | "regalo-pack-2" | "regalo-3-meses";
+  clave: "regalo-carta" | "regalo-pack-2" | "regalo-3-meses" | "tres-meses";
   className?: string;
   children: React.ReactNode;
 }) {

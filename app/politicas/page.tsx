@@ -97,7 +97,7 @@ export default function PoliticasPage() {
             papelería temática, enviados a la dirección que indiques al pagar.
           </p>
           <p>
-            <b>Precios:</b> los precios se muestran en euros. La suscripción cuesta 18,50 € al mes y la suscripción con envío internacional (direcciones fuera de España) cuesta 21 € al mes. El capítulo suelto cuesta 18,50 €.
+            <b>Precios:</b> los precios se muestran en euros. La suscripción cuesta 18,50 € al mes y la suscripción con envío internacional (direcciones fuera de España) cuesta 21 € al mes. El capítulo suelto cuesta 21,50 €. Los 3 meses en un solo pago cuestan 51 €.
             Se incluyen impuestos y gastos de envío.
           </p>
           <p>
