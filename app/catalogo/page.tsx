@@ -57,7 +57,7 @@ export default function CatalogoPage() {
           <div className="tarjeta">
             <h2 className="titulo-3">Suscripción mensual · España</h2>
             <p className="mt-1 texto-suave">
-              18,50 € al mes. Un capítulo nuevo cada mes con sus goodies.
+              18,50 € al mes. Empiezas por la entrega 1 y cada mes recibes la siguiente, con su papelería.
             </p>
             <div className="mt-6">
               <BotonPago tipo="suscripcion" className={BTN_PRIMARIO}>
