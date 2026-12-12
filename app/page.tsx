@@ -8,7 +8,20 @@ import { cargarContenido } from "@/lib/contenido";
 import { defecto } from "@/lib/camposEditables";
 import { supabase } from "@/lib/supabaseClient";
 import { CAPITULOS } from "@/lib/catalogo";
-import { navidadActiva } from "@/lib/regalos";
+import BotonRegalo from "@/components/BotonRegalo";
+import {
+  navidadActiva,
+  ENLACES_REGALO,
+  PRECIO_3_MESES,
+  PRECIO_REGALO_3_MESES,
+  FECHA_LIMITE_NAVIDAD,
+} from "@/lib/regalos";
+
+const euros = (n: number) =>
+  `${n.toLocaleString("es-ES", {
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })} €`;
 
 export const revalidate = 0;
 
@@ -18,15 +31,6 @@ const NUEVOS: Record<string, string> = {
   "edicion.titulo": "Así llega tu sobre",
   "edicion.texto":
     "Cada mes recibes en tu buzón un capítulo nuevo del Jardín de las Herederas y la papelería que lo acompaña, lejos de las prisas de las pantallas.",
-  "incluye.titulo": "En cada entrega encontrarás",
-  "incluye.1.titulo": "Un capítulo nuevo",
-  "incluye.1.texto": "La historia de Alondra y la Corte, impresa y lista para leer.",
-  "incluye.2.titulo": "Papelería temática",
-  "incluye.2.texto": "Pequeños objetos del mundo del capítulo para leer de forma más inmersiva.",
-  "incluye.3.titulo": "Una carta de Irula",
-  "incluye.3.texto": "La archivista de la Corte te cuenta lo que no sale en el capítulo.",
-  "incluye.4.titulo": "Ficha y calendario",
-  "incluye.4.texto": "Una ficha de personaje y el mes del calendario, en tamaño pequeño.",
   "quien.kicker": "Detrás de la Corte",
   "quien.titulo": "¿Quién escribe estas cartas?",
   "quien.texto":
@@ -50,6 +54,20 @@ export default async function Home() {
   const capActual = disponibles[disponibles.length - 1];
   const imagenHero = c["home.imagen"];
   const navidad = navidadActiva();
+  const imagenSobre = c["sobre.imagen"];
+  const entregas = [1, 2, 3].map((n) => t(`sobre.entrega${n}`)).filter(Boolean);
+
+  // Plan de 3 meses: en Navidad, al precio de regalo; después, al precio normal
+  // (y solo si ya está pegado su enlace de pago en lib/regalos.ts).
+  const tresMeses = navidad
+    ? { precio: PRECIO_REGALO_3_MESES, clave: "regalo-3-meses" as const }
+    : ENLACES_REGALO["tres-meses"]
+      ? { precio: PRECIO_3_MESES, clave: "tres-meses" as const }
+      : null;
+  const fechaNavidad = new Date(`${FECHA_LIMITE_NAVIDAD}T12:00:00`).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+  });
 
   return (
     <main className="inicio">
@@ -98,7 +116,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <NavidadRegalos />
+      {navidad && <NavidadRegalos />}
 
       {/* 2. Entrega en curso */}
       {capActual && capActual.imagenes.length > 0 && (
@@ -119,11 +137,22 @@ export default async function Home() {
         </section>
       )}
 
-      {/* 3. Qué incluye */}
+      {/* 3. Qué hay dentro del sobre */}
       <section id="incluye" className="py-20">
         <Reveal>
-          <h2 className="titulo-2">{t("incluye.titulo")}</h2>
+          <h2 className="titulo-2">{t("sobre.titulo")}</h2>
+          <p className="texto mt-3 whitespace-pre-line">{t("sobre.intro")}</p>
         </Reveal>
+        {imagenSobre && (
+          <Reveal className="mt-10">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imagenSobre}
+              alt="Un sobre del Jardín de las Herederas abierto, con todas sus piezas"
+              className="w-full rounded-sm object-cover"
+            />
+          </Reveal>
+        )}
         <div className="mt-10 grid gap-6 sm:grid-cols-2">
           {[1, 2, 3, 4].map((n) => (
             <Reveal key={n} retraso={n * 80}>
@@ -134,6 +163,24 @@ export default async function Home() {
             </Reveal>
           ))}
         </div>
+        {entregas.length > 0 && (
+          <Reveal className="mt-12">
+            <h3 className="titulo-3">{t("sobre.entregas.titulo")}</h3>
+            <ul className="mt-4 space-y-3">
+              {entregas.map((texto, i) => (
+                <li key={i} className="texto flex gap-3">
+                  <span className="flor text-corte-oro" aria-hidden="true">
+                    ꕤ
+                  </span>
+                  <span>{texto}</span>
+                </li>
+              ))}
+            </ul>
+            {t("sobre.nota") && (
+              <p className="texto-destacado mt-6 whitespace-pre-line">{t("sobre.nota")}</p>
+            )}
+          </Reveal>
+        )}
       </section>
 
       {/* 4. Cómo funciona */}
@@ -184,7 +231,7 @@ export default async function Home() {
             <p className="texto mt-3 whitespace-pre-line">{t("planes.intro")}</p>
           </Reveal>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          <div className={`mt-10 grid gap-6 sm:grid-cols-2 ${tresMeses ? "xl:grid-cols-4" : "lg:grid-cols-3"}`}>
             <Reveal>
               <div className="tarjeta h-full">
                 <h3 className="titulo-3">{t("sub.nombre")}</h3>
@@ -232,6 +279,34 @@ export default async function Home() {
                 </div>
               </div>
             </Reveal>
+
+            {tresMeses && (
+              <Reveal retraso={150}>
+                <div className="tarjeta h-full">
+                  <h3 className="titulo-3">{t("tres.nombre")}</h3>
+                  <p className="precio mt-2">
+                    {euros(tresMeses.precio)}{" "}
+                    <span className="text-base text-corte-pergamino/60">en un pago</span>
+                  </p>
+                  <p className="texto-suave mt-1 whitespace-pre-line">
+                    {navidad
+                      ? `Precio de Navidad hasta el ${fechaNavidad}; después, ${euros(PRECIO_3_MESES)}.`
+                      : t("tres.nota")}
+                  </p>
+                  <p className="mt-4 flex-1 whitespace-pre-line text-base text-corte-pergamino/75">
+                    {t("tres.descripcion")}
+                  </p>
+                  <div className="mt-6">
+                    <BotonRegalo
+                      clave={tresMeses.clave}
+                      className="w-full rounded-sm bg-corte-oro px-6 py-3 font-medium text-corte-fondo transition hover:bg-corte-oro/90 disabled:opacity-60"
+                    >
+                      {t("tres.boton")} · {euros(tresMeses.precio)}
+                    </BotonRegalo>
+                  </div>
+                </div>
+              </Reveal>
+            )}
 
             <Reveal retraso={200}>
               <div className="tarjeta h-full">
