@@ -19,7 +19,7 @@ export const ENLACES_REGALO: Record<string, string> = {
   "regalo-3-meses": "https://buy.stripe.com/aFaaEW4Z6fH32nr2OC14406",
   // Pega aquí el Payment Link de Stripe de los 3 meses a 51 € (pago único).
   // Mientras esté vacío, después de Navidad no se muestra la tarjeta de 3 meses.
-  "tres-meses": "",
+  "tres-meses": "https://buy.stripe.com/6oUeVcgHO2Uh1jn2OC14409",
 };
 
 // Último día para pedir y que llegue antes de Navidad, con formato AAAA-MM-DD (por ejemplo "2026-12-12").
