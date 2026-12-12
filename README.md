@@ -12,23 +12,73 @@ Hecha con Next.js 14, TypeScript y Tailwind. Usa Supabase (datos, inicio de
 sesión de la administración, imágenes) y Stripe (pagos). Se publica en
 Vercel: cada cambio que entra en `main` se despliega solo.
 
+## Precios y enlaces de pago (diciembre de 2026)
+
+| Producto | Precio | Dónde está el enlace |
+|---|---|---|
+| Suscripción mensual (España) | 18,50 €/mes | `components/BotonPago.tsx` → `suscripcion` |
+| Suscripción mensual internacional | 24 €/mes | `components/BotonPago.tsx` → `suscripcion-internacional` |
+| Capítulo suelto (también con Bizum) | 21,50 € | `components/BotonPago.tsx` → `capitulo-1` |
+| 3 meses en un pago, sin renovación | 51 € | `lib/regalos.ts` → `tres-meses` |
+| Navidad: una carta | 18 € | `lib/regalos.ts` → `regalo-carta` |
+| Navidad: pack de dos cartas | 34 € | `lib/regalos.ts` → `regalo-pack-2` |
+| Navidad: 3 meses de regalo | 48 € | `lib/regalos.ts` → `regalo-3-meses` |
+
+Para cambiar un precio hay que hacerlo **en dos sitios**: en Stripe (un
+enlace de pago nuevo con el precio nuevo, que se pega en el archivo de la
+tabla) y en los textos de la web (desde `/admin`, o en el código si en el
+panel no hay nada guardado). Los precios con los que se calcula el ahorro
+están arriba del todo en `lib/regalos.ts`.
+
+Todos los capítulos sueltos usan el mismo enlace (`capitulo-1`): la clienta
+indica en Stripe qué número quiere.
+
+## Navidad
+
+Todo depende de `FECHA_LIMITE_NAVIDAD` en `lib/regalos.ts` (ahora,
+`2026-12-15`). Hasta ese día, a las 23:59 hora de España:
+
+- sale una franja con la cuenta atrás debajo de la barra de arriba, en
+  todas las páginas;
+- el botón dorado de arriba pone «Regalos» y el de la portada «Regalos de
+  Navidad»;
+- se ven las secciones de regalos y el plan de 3 meses a precio de Navidad.
+
+Al día siguiente todo vuelve solo a la normalidad, sin tener que publicar
+nada. Para el año que viene basta con cambiar la fecha (y los enlaces y los
+precios, si cambian).
+
+`/tarjeta-regalo` es una tarjeta para imprimir y dar en mano; al imprimirla
+no salen la barra ni el pie de página.
+
 ## Dónde se cambia cada cosa
 
 - **Textos, imágenes y preguntas frecuentes:** en la web, desde `/admin`.
+  Lo que esté guardado en el panel tiene prioridad sobre el texto por
+  defecto del código (`lib/camposEditables.ts`).
+  Ojo: «Guardar todo» guarda los textos, pero **no las preguntas
+  frecuentes**: cada pregunta tiene su propio botón «Guardar cambios».
+  Las preguntas que empiezan por «Amigo invisible:» salen en
+  `/faq-amigo-invisible`.
 - **Catálogo de capítulos:** en la web, desde `/admin/catalogo`.
   `lib/catalogo.ts` solo se usa si la tabla del catálogo no responde.
-- **Precios, enlaces y fecha límite de Navidad:** `lib/regalos.ts`.
-- **Enlaces de pago de la suscripción y los capítulos:**
+- **Pedidos y suscriptoras:** en la web, desde `/admin/pedidos` (se
+  pueden marcar como «enviado»).
+- **Precios de Navidad, enlaces de regalos y fecha límite:**
+  `lib/regalos.ts`.
+- **Enlaces de pago de la suscripción y del capítulo suelto:**
   `components/BotonPago.tsx`.
-- **Enlace al portal de clientes de Stripe:** `lib/enlaces.ts`.
+- **Enlace al portal de clientes de Stripe** («Mi suscripción», donde cada
+  clienta ve sus facturas, cambia la tarjeta o cancela): `lib/enlaces.ts`.
 
 ## Páginas
 
 - `/` — portada con todo el escaparate en una sola página.
+- `/tarjeta-regalo` — tarjeta regalo para imprimir.
 - `/catalogo`, `/carrito` — capítulos sueltos.
 - `/faq`, `/faq-amigo-invisible`, `/politicas`, `/contacto`.
-- `/admin`, `/admin/catalogo` — administración (solo cuentas de la tabla
-  `admins`).
+- `/admin`, `/admin/catalogo`, `/admin/pedidos` — administración (solo
+  cuentas de la tabla `admins`).
 - `/registro`, `/login`, `/recuperar`, `/actualizar-contrasena`,
   `/completar-perfil`, `/perfil`, `/panel` — páginas de la época con
   cuentas de usuaria; siguen en el código pero la web ya no las enlaza para
@@ -63,8 +113,10 @@ Configuración (ya hecha en producción):
   `STRIPE_COUPON_PREVENTA` (solo para las páginas antiguas con cuenta)
 - `NEXT_PUBLIC_SITE_URL`
 
-Márcalas también para **Preview** si quieres que las vistas previas de los
-PR compilen: sin ellas `next build` falla.
+Ahora solo están en **Production**, por eso las vistas previas de los PR
+salen en rojo en Vercel (sin ellas `next build` falla). No afecta a la web
+publicada. Si quieres vistas previas que funcionen, márcalas también para
+**Preview**.
 
 ## Trabajar en local
 
