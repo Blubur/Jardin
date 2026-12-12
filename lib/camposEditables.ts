@@ -53,7 +53,7 @@ export const CAMPOS: Campo[] = [
   { grupo: "Home: plan suscripción", clave: "sub.boton", etiqueta: "Texto del botón", tipo: "texto", porDefecto: "Suscribirme" },
 
   { grupo: "Home: plan suscripción internacional", clave: "sub2.nombre", etiqueta: "Nombre", tipo: "texto", porDefecto: "Suscripción mensual internacional" },
-  { grupo: "Home: plan suscripción internacional", clave: "sub2.precio", etiqueta: "Precio", tipo: "texto", porDefecto: "21,00 €" },
+  { grupo: "Home: plan suscripción internacional", clave: "sub2.precio", etiqueta: "Precio", tipo: "texto", porDefecto: "24,00 €" },
   { grupo: "Home: plan suscripción internacional", clave: "sub2.periodo", etiqueta: "Periodo (junto al precio)", tipo: "texto", porDefecto: "/ mes" },
   { grupo: "Home: plan suscripción internacional", clave: "sub2.nota", etiqueta: "Nota bajo el precio", tipo: "largo", porDefecto: "Para direcciones fuera de España." },
   { grupo: "Home: plan suscripción internacional", clave: "sub2.descripcion", etiqueta: "Descripción", tipo: "largo", porDefecto: "Lo mismo que la suscripción mensual, enviado a cualquier país al que llegue Correos: un capítulo nuevo cada mes con su papelería temática." },

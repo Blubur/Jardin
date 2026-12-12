@@ -69,7 +69,7 @@ export default function CatalogoPage() {
           <div className="tarjeta">
             <h2 className="titulo-3">Suscripción mensual · Internacional</h2>
             <p className="mt-1 texto-suave">
-              21 € al mes. Lo mismo, con envío a direcciones fuera de España.
+              24 € al mes. Lo mismo, con envío a direcciones fuera de España.
             </p>
             <div className="mt-6">
               <BotonPago tipo="suscripcion-internacional" className={BTN_PRIMARIO}>

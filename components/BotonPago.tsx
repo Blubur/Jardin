@@ -13,8 +13,8 @@ type Props = {
 
 const ENLACES: Record<string, string> = {
   suscripcion: "https://buy.stripe.com/7sY9AS3V29iFaTXdtg14403",
-  // Pega aquí el Payment Link de Stripe de la suscripción internacional (21 €/mes)
-  "suscripcion-internacional": "",
+  // Pega aquí el Payment Link de Stripe de la suscripción internacional (24 €/mes)
+  "suscripcion-internacional": "https://buy.stripe.com/aFaaEW1MU7axd25cpc1440a",
   // Pega aquí el Payment Link de Stripe del capítulo suelto a 21,50 €.
   // (El enlace antiguo era el mismo que el del regalo de una carta, a 18 €.)
   "capitulo-1": "https://buy.stripe.com/cNibJ08bi3Yld251Ky14408",
