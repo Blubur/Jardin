@@ -16,6 +16,15 @@ import {
   PRECIO_REGALO_3_MESES,
   FECHA_LIMITE_NAVIDAD,
 } from "@/lib/regalos";
+import {
+  SITIO,
+  NOMBRE,
+  TITULO_PORTADA,
+  DESCRIPCION,
+  IMAGEN,
+  REDES,
+  precioNumero,
+} from "@/lib/seo";
 
 const euros = (n: number) =>
   `${n.toLocaleString("es-ES", {
@@ -24,6 +33,20 @@ const euros = (n: number) =>
   })} €`;
 
 export const revalidate = 0;
+
+export const metadata = {
+  title: { absolute: TITULO_PORTADA },
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: NOMBRE,
+    url: "/",
+    title: TITULO_PORTADA,
+    description: DESCRIPCION,
+    images: [IMAGEN],
+  },
+};
 
 // Textos de las secciones nuevas (cuando quieras, los pasamos al panel de admin)
 const NUEVOS: Record<string, string> = {
@@ -69,8 +92,91 @@ export default async function Home() {
     month: "long",
   });
 
+  // Datos estructurados para Google: quién hace la web, qué es y cuánto cuesta.
+  // Los precios salen de los mismos textos que se ven en los planes.
+  const oferta = (nombre: string, precioTexto: string, plazo?: boolean) => {
+    const precio = precioNumero(precioTexto);
+    if (!precio) return null;
+    return {
+      "@type": "Offer",
+      name: nombre,
+      price: precio,
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+      url: `${SITIO}/#planes`,
+      ...(plazo
+        ? {
+            priceSpecification: {
+              "@type": "UnitPriceSpecification",
+              price: precio,
+              priceCurrency: "EUR",
+              referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+            },
+          }
+        : {}),
+    };
+  };
+  const ofertas = [
+    oferta(t("sub.nombre"), t("sub.precio"), true),
+    oferta(t("sub2.nombre"), t("sub2.precio"), true),
+    tresMeses ? oferta(t("tres.nombre"), String(tresMeses.precio)) : null,
+    oferta(t("cap.nombre"), t("cap.precio")),
+  ].filter(Boolean);
+  const autora = {
+    "@type": "Person",
+    name: "Lilimuun",
+    sameAs: REDES,
+  };
+  const datosEstructurados = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${SITIO}/#web`,
+        name: NOMBRE,
+        url: SITIO,
+        inLanguage: "es-ES",
+      },
+      {
+        "@type": "Organization",
+        "@id": `${SITIO}/#organizacion`,
+        name: NOMBRE,
+        url: SITIO,
+        logo: `${SITIO}/icon.png`,
+        sameAs: REDES,
+        founder: autora,
+      },
+      {
+        "@type": "Book",
+        "@id": `${SITIO}/#libro`,
+        name: "El Fuego de las Herederas",
+        author: autora,
+        genre: "Fantasía",
+        inLanguage: "es",
+        isPartOf: { "@type": "CreativeWorkSeries", name: NOMBRE },
+      },
+      {
+        "@type": "Product",
+        "@id": `${SITIO}/#suscripcion`,
+        name: `Suscripción de cartas · ${NOMBRE}`,
+        description: DESCRIPCION,
+        image: [`${SITIO}${IMAGEN.url}`, `${SITIO}/capitulos/capitulo-1/1.jpeg`],
+        brand: { "@type": "Brand", name: NOMBRE },
+        category: "Suscripción de cartas y novela por entregas en papel",
+        subjectOf: { "@id": `${SITIO}/#libro` },
+        offers: ofertas,
+      },
+    ],
+  };
+
   return (
     <main className="inicio">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(datosEstructurados).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* 1. Portada */}
       <section className="relative isolate overflow-hidden">
         <Petalos />
@@ -108,7 +214,7 @@ export default async function Home() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imagenHero}
-                alt="El Jardín de las Herederas"
+                alt="Ilustración de El Jardín de las Herederas, novela de fantasía que llega por correo"
                 className="w-full rounded-sm object-cover"
               />
             </Reveal>
@@ -123,7 +229,7 @@ export default async function Home() {
         <section id="entrega" className="banda-clara">
           <div className="grid items-center gap-12 py-20 md:grid-cols-2">
             <Reveal>
-              <Galeria imagenes={capActual.imagenes} alt={`Capítulo ${capActual.numero}`} />
+              <Galeria imagenes={capActual.imagenes} alt={`Sobre del capítulo ${capActual.numero} de El Fuego de las Herederas, con su carta y su papelería`} />
             </Reveal>
             <Reveal retraso={150}>
               <p className="kicker">{t("edicion.kicker")}</p>
