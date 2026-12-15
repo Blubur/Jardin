@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "../../../lib/stripe";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+import { datosDeSesion, idDe } from "../../../lib/stripeDatos";
 
 export const runtime = "nodejs";
 
@@ -18,38 +19,6 @@ export const runtime = "nodejs";
 //
 // El SQL para crear las dos tablas está en supabase/pedidos.sql.
 
-function idDe(valor: string | { id: string } | null | undefined): string | null {
-  if (!valor) return null;
-  return typeof valor === "string" ? valor : valor.id;
-}
-
-function formatearDireccion(direccion: Stripe.Address | null | undefined): string | null {
-  // Solo una dirección completa (con calle). Si el enlace de pago no pide
-  // dirección de envío, Stripe da a lo sumo país y código postal.
-  if (!direccion?.line1) return null;
-  return [
-    direccion.line1,
-    direccion.line2,
-    direccion.postal_code,
-    direccion.city,
-    direccion.state,
-    direccion.country,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
-function datosClienta(session: Stripe.Checkout.Session) {
-  const envio = session.collected_information?.shipping_details;
-  const facturacion = session.customer_details;
-  return {
-    email: facturacion?.email ?? null,
-    nombre: envio?.name ?? facturacion?.name ?? null,
-    telefono: facturacion?.phone ?? null,
-    direccion: formatearDireccion(envio?.address) ?? formatearDireccion(facturacion?.address),
-  };
-}
-
 // Nombre de lo que se ha comprado, tal como está en Stripe (p. ej.
 // "Suscripción mensual" o "Sobre de Navidad"), con la cantidad si es más de uno.
 async function productosDe(session: Stripe.Checkout.Session): Promise<string | null> {
@@ -65,7 +34,7 @@ async function guardarPedido(session: Stripe.Checkout.Session) {
   // "unpaid" y se guarda cuando llega async_payment_succeeded.
   if (session.payment_status === "unpaid") return;
 
-  const clienta = datosClienta(session);
+  const clienta = datosDeSesion(session);
   const productos = await productosDe(session);
 
   const { error } = await supabaseAdmin.from("pedidos").upsert(

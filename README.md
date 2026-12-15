@@ -63,7 +63,11 @@ no salen la barra ni el pie de página.
 - **Catálogo de capítulos:** en la web, desde `/admin/catalogo`.
   `lib/catalogo.ts` solo se usa si la tabla del catálogo no responde.
 - **Pedidos y suscriptoras:** en la web, desde `/admin/pedidos` (se
-  pueden marcar como «enviado»).
+  pueden marcar como «enviado»). En la pestaña «Suscriptoras», el botón
+  «Traer suscripciones de Stripe» trae también las que se dieron de alta
+  antes de que la web apuntara los pagos, y «Añadir suscriptora en mano»
+  apunta a las que pagan sin Stripe. Los datos de cualquiera se corrigen
+  con «Editar».
 - **Precios de Navidad, enlaces de regalos y fecha límite:**
   `lib/regalos.ts`.
 - **Enlaces de pago de la suscripción y del capítulo suelto:**
@@ -91,11 +95,13 @@ con el correo, el nombre y la dirección que la clienta escribe en Stripe:
 
 - tabla `pedidos`: una fila por cada pago completado, con la casilla
   `enviado`;
-- tabla `suscriptoras`: una fila por suscripción, con su estado al día.
+- tabla `suscriptoras`: una fila por suscripción, con su estado al día
+  (también las que pagan en mano, con `origen = 'en_mano'`).
 
 Configuración (ya hecha en producción):
 
-1. En Supabase → SQL Editor, ejecutar `supabase/pedidos.sql`.
+1. En Supabase → SQL Editor, ejecutar `supabase/pedidos.sql` y después
+   `supabase/suscriptoras-antiguas.sql`.
 2. En Stripe → Desarrolladores → Webhooks, un endpoint con la URL
    `https://www.jardindelasherederas.es/api/webhook` y los eventos
    `checkout.session.completed`, `customer.subscription.created`,
