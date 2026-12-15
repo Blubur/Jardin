@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FranjaNavidad from "@/components/FranjaNavidad";
+import Estadisticas from "@/components/Estadisticas";
 
 const ebGaramond = EB_Garamond({
   subsets: ["latin"],
@@ -54,6 +55,7 @@ export default function RootLayout({
         <FranjaNavidad />
         <div className="min-h-screen">{children}</div>
         <Footer />
+        <Estadisticas />
       </body>
     </html>
   );
