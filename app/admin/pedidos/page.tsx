@@ -29,7 +29,14 @@ type Suscriptora = {
   estado: string | null;
   cancelada_al_final_del_periodo: boolean | null;
   actualizado_en: string;
+  // Estas tres existen tras ejecutar supabase/suscriptoras-antiguas.sql
+  origen?: string | null; // 'stripe' o 'en_mano'
+  importe_centimos?: number | null;
+  notas?: string | null;
 };
+
+const ACTIVAS = ["active", "trialing", "past_due"];
+const esActiva = (s: Suscriptora) => ACTIVAS.includes(String(s.estado));
 
 type Vista = "por-enviar" | "enviados" | "todos" | "suscriptoras";
 
@@ -82,6 +89,10 @@ export default function PedidosPage() {
   const [vista, setVista] = useState<Vista>("por-enviar");
   const [buscar, setBuscar] = useState("");
   const [ocupado, setOcupado] = useState<number | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [importando, setImportando] = useState(false);
+  // null: sin formulario abierto; "nueva": alta en mano; si no, el id que se edita
+  const [editando, setEditando] = useState<string | null>(null);
 
   const token = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -140,6 +151,72 @@ export default function PedidosPage() {
     setOcupado(null);
   }
 
+  async function traerDeStripe() {
+    setImportando(true);
+    setError("");
+    setAviso("");
+    const t = await token();
+    const res = await fetch("/api/admin/suscriptoras", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ accion: "importar" }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setAviso(
+        `Listo: ${json.nuevas} ${json.nuevas === 1 ? "suscripción nueva" : "suscripciones nuevas"} y ${
+          json.actualizadas
+        } ya ${json.actualizadas === 1 ? "conocida" : "conocidas"} al día.`
+      );
+      await cargar();
+    } else {
+      setError(json.error ?? "No se pudieron traer las suscripciones de Stripe.");
+    }
+    setImportando(false);
+  }
+
+  async function guardarSuscriptora(datos: Record<string, unknown>) {
+    setError("");
+    setAviso("");
+    const t = await token();
+    const res = await fetch("/api/admin/suscriptoras", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ accion: "guardar", ...datos }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(json.error ?? "No se pudo guardar. Inténtalo otra vez.");
+      return;
+    }
+    setSuscriptoras((lista) =>
+      lista.some((x) => x.stripe_subscription_id === json.stripe_subscription_id)
+        ? lista.map((x) => (x.stripe_subscription_id === json.stripe_subscription_id ? json : x))
+        : [json, ...lista]
+    );
+    setEditando(null);
+  }
+
+  async function borrarSuscriptora(s: Suscriptora) {
+    if (!window.confirm(`¿Borrar a ${s.nombre ?? "esta suscriptora"} de la lista?`)) return;
+    setError("");
+    const t = await token();
+    const res = await fetch("/api/admin/suscriptoras", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ id: s.stripe_subscription_id }),
+    });
+    if (res.ok) {
+      setSuscriptoras((lista) =>
+        lista.filter((x) => x.stripe_subscription_id !== s.stripe_subscription_id)
+      );
+      setEditando(null);
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error ?? "No se pudo borrar.");
+    }
+  }
+
   const texto = buscar.trim().toLowerCase();
   const coincide = (campos: (string | null)[]) =>
     !texto || campos.some((c) => c?.toLowerCase().includes(texto));
@@ -155,14 +232,20 @@ export default function PedidosPage() {
     [pedidos, vista, texto]
   );
 
-  const suscriptorasVisibles = suscriptoras.filter((s) =>
-    coincide([s.nombre, s.email, s.direccion, s.plan])
-  );
+  // Primero las activas y, dentro de cada grupo, por nombre
+  const suscriptorasVisibles = suscriptoras
+    .filter((s) => coincide([s.nombre, s.email, s.direccion, s.plan, s.notas ?? null]))
+    .sort(
+      (a, b) =>
+        Number(esActiva(b)) - Number(esActiva(a)) ||
+        (a.nombre ?? "").localeCompare(b.nombre ?? "", "es")
+    );
 
   const porEnviar = pedidos.filter((p) => !p.enviado).length;
-  const activas = suscriptoras.filter((s) =>
-    ["active", "trialing", "past_due"].includes(String(s.estado))
-  ).length;
+  const activas = suscriptoras.filter(esActiva).length;
+  const alMes = suscriptoras
+    .filter(esActiva)
+    .reduce((total, s) => total + (s.importe_centimos ?? 0), 0);
 
   const capa = "fixed inset-0 z-[100] flex bg-[#f4f5f7] text-[#1f2430]";
 
@@ -234,6 +317,7 @@ export default function PedidosPage() {
             <p className="text-xs text-[#6b7280]">
               {porEnviar} por enviar · {activas}{" "}
               {activas === 1 ? "suscripción activa" : "suscripciones activas"}
+              {alMes > 0 ? ` · ${euros(alMes, "eur")} al mes` : ""}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -278,37 +362,125 @@ export default function PedidosPage() {
             </p>
           )}
 
+          {aviso && (
+            <p className="mb-4 rounded-md border border-[#c6e7d0] bg-[#f0faf3] px-4 py-3 text-sm text-[#1e6b3a]">
+              {aviso}
+            </p>
+          )}
+
           {vista === "suscriptoras" ? (
-            suscriptorasVisibles.length === 0 ? (
-              <Vacio texto="Todavía no hay suscripciones." />
-            ) : (
-              <ul className="space-y-3">
-                {suscriptorasVisibles.map((s) => (
-                  <li
-                    key={s.stripe_subscription_id}
-                    className="rounded-lg border border-[#e3e5ea] bg-white p-4 shadow-sm"
+            <>
+              <div className="mb-4 rounded-lg border border-[#e3e5ea] bg-white p-4 text-sm text-[#4b5260] shadow-sm">
+                <p>
+                  Aquí está la lista de envío de cada mes. Las suscripciones que se hicieron
+                  antes de que la web apuntara los pagos se traen con «Traer suscripciones de
+                  Stripe» (se puede pulsar las veces que haga falta: no borra nada). Las que
+                  pagan en mano se añaden con «Añadir suscriptora en mano».
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={traerDeStripe} disabled={importando} className={BTN_PRIMARIO}>
+                    {importando ? "Trayendo de Stripe..." : "Traer suscripciones de Stripe"}
+                  </button>
+                  <button
+                    onClick={() => setEditando("nueva")}
+                    disabled={editando === "nueva"}
+                    className={BTN_SECUNDARIO}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="font-medium">{s.nombre ?? "Sin nombre"}</p>
-                        <p className="text-sm text-[#6b7280]">{s.email ?? "Sin correo"}</p>
-                      </div>
-                      <span className="rounded-full bg-[#f4f5f7] px-2.5 py-1 text-xs font-medium">
-                        {ESTADOS[String(s.estado)] ?? s.estado ?? "—"}
-                        {s.cancelada_al_final_del_periodo ? " · se cancela al final del mes" : ""}
-                      </span>
-                    </div>
-                    <Datos
-                      filas={[
-                        ["Plan", s.plan],
-                        ["Dirección", s.direccion],
-                        ["Teléfono", s.telefono],
-                      ]}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )
+                    Añadir suscriptora en mano
+                  </button>
+                </div>
+              </div>
+
+              {editando === "nueva" && (
+                <div className="mb-3 rounded-lg border border-[#B59A68]/50 bg-white p-4 shadow-sm">
+                  <p className="mb-3 font-medium">Nueva suscriptora en mano</p>
+                  <FormSuscriptora
+                    enMano
+                    onGuardar={guardarSuscriptora}
+                    onCancelar={() => setEditando(null)}
+                  />
+                </div>
+              )}
+
+              {suscriptorasVisibles.length === 0 ? (
+                <Vacio texto="Todavía no hay suscripciones." />
+              ) : (
+                <ul className="space-y-3">
+                  {suscriptorasVisibles.map((s) => {
+                    const enMano = s.origen === "en_mano";
+                    return (
+                      <li
+                        key={s.stripe_subscription_id}
+                        className={`rounded-lg border border-[#e3e5ea] bg-white p-4 shadow-sm ${
+                          esActiva(s) ? "" : "opacity-60"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="font-medium">{s.nombre ?? "Sin nombre"}</p>
+                            <p className="text-sm text-[#6b7280]">{s.email ?? "Sin correo"}</p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {s.importe_centimos != null && (
+                              <span className="rounded-full bg-[#f4f5f7] px-2.5 py-1 text-xs font-medium">
+                                {euros(s.importe_centimos, "eur")}/mes
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                                enMano ? "bg-[#f6efe2] text-[#6b5a35]" : "bg-[#f4f5f7]"
+                              }`}
+                            >
+                              {enMano ? "En mano" : "Stripe"}
+                            </span>
+                            <span className="rounded-full bg-[#f4f5f7] px-2.5 py-1 text-xs font-medium">
+                              {enMano && esActiva(s)
+                                ? "Activa"
+                                : enMano
+                                  ? "De baja"
+                                  : ESTADOS[String(s.estado)] ?? s.estado ?? "—"}
+                              {s.cancelada_al_final_del_periodo
+                                ? " · se cancela al final del mes"
+                                : ""}
+                            </span>
+                            {editando !== s.stripe_subscription_id && (
+                              <button
+                                onClick={() => setEditando(s.stripe_subscription_id)}
+                                className="rounded-md border border-[#d5d8df] px-2.5 py-1 text-xs hover:bg-[#f4f5f7]"
+                              >
+                                Editar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {editando === s.stripe_subscription_id ? (
+                          <div className="mt-3">
+                            <FormSuscriptora
+                              inicial={s}
+                              enMano={enMano}
+                              onGuardar={(d) =>
+                                guardarSuscriptora({ ...d, id: s.stripe_subscription_id })
+                              }
+                              onCancelar={() => setEditando(null)}
+                              onBorrar={enMano ? () => borrarSuscriptora(s) : undefined}
+                            />
+                          </div>
+                        ) : (
+                          <Datos
+                            filas={[
+                              ["Plan", s.plan],
+                              ["Dirección", s.direccion],
+                              ["Teléfono", s.telefono],
+                              ...(s.notas ? ([["Notas", s.notas]] as [string, string][]) : []),
+                            ]}
+                          />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           ) : pedidosVisibles.length === 0 ? (
             <Vacio
               texto={vista === "por-enviar" ? "No hay nada pendiente de enviar." : "No hay pedidos."}
@@ -377,5 +549,121 @@ function Vacio({ texto }: { texto: string }) {
     <p className="rounded-lg border border-dashed border-[#d5d8df] bg-white px-4 py-10 text-center text-sm text-[#6b7280]">
       {texto}
     </p>
+  );
+}
+
+function FormSuscriptora({
+  inicial,
+  enMano,
+  onGuardar,
+  onCancelar,
+  onBorrar,
+}: {
+  inicial?: Suscriptora;
+  enMano: boolean;
+  onGuardar: (datos: Record<string, unknown>) => Promise<void>;
+  onCancelar: () => void;
+  onBorrar?: () => void;
+}) {
+  const [nombre, setNombre] = useState(inicial?.nombre ?? "");
+  const [email, setEmail] = useState(inicial?.email ?? "");
+  const [telefono, setTelefono] = useState(inicial?.telefono ?? "");
+  const [direccion, setDireccion] = useState(inicial?.direccion ?? "");
+  const [plan, setPlan] = useState(inicial?.plan ?? (enMano ? "Suscripción mensual (en mano)" : ""));
+  const [importe, setImporte] = useState(
+    inicial?.importe_centimos != null ? String(inicial.importe_centimos / 100).replace(".", ",") : ""
+  );
+  const [notas, setNotas] = useState(inicial?.notas ?? "");
+  const [activa, setActiva] = useState(inicial ? esActiva(inicial) : true);
+  const [guardando, setGuardando] = useState(false);
+
+  const importeNum = importe.trim() ? Number(importe.trim().replace(",", ".")) : null;
+  const importeMal = importeNum !== null && (!Number.isFinite(importeNum) || importeNum < 0);
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (importeMal) return;
+    setGuardando(true);
+    await onGuardar({
+      nombre,
+      email,
+      telefono,
+      direccion,
+      plan,
+      notas,
+      importe_centimos: importeNum === null ? null : Math.round(importeNum * 100),
+      ...(enMano && inicial ? { activa } : {}),
+    });
+    setGuardando(false);
+  }
+
+  const campo = "w-full rounded-md border border-[#d5d8df] bg-white px-3 py-2 text-sm";
+  const etiqueta = "block text-xs font-medium text-[#6b7280]";
+
+  return (
+    <form onSubmit={enviar} className="grid gap-3 sm:grid-cols-2">
+      <label className="space-y-1">
+        <span className={etiqueta}>Nombre</span>
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} className={campo} required={enMano} />
+      </label>
+      <label className="space-y-1">
+        <span className={etiqueta}>Correo</span>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} />
+      </label>
+      <label className="space-y-1 sm:col-span-2">
+        <span className={etiqueta}>Dirección de envío</span>
+        <input value={direccion} onChange={(e) => setDireccion(e.target.value)} className={campo} />
+      </label>
+      <label className="space-y-1">
+        <span className={etiqueta}>Teléfono</span>
+        <input value={telefono} onChange={(e) => setTelefono(e.target.value)} className={campo} />
+      </label>
+      <label className="space-y-1">
+        <span className={etiqueta}>Paga al mes (€)</span>
+        <input
+          inputMode="decimal"
+          value={importe}
+          onChange={(e) => setImporte(e.target.value)}
+          placeholder="11"
+          className={`${campo} ${importeMal ? "border-[#b42318]" : ""}`}
+        />
+      </label>
+      <label className="space-y-1 sm:col-span-2">
+        <span className={etiqueta}>Plan</span>
+        <input value={plan} onChange={(e) => setPlan(e.target.value)} className={campo} />
+      </label>
+      <label className="space-y-1 sm:col-span-2">
+        <span className={etiqueta}>Notas (solo las ves tú)</span>
+        <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={2} className={campo} />
+      </label>
+      {enMano && inicial && (
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={activa}
+            onChange={(e) => setActiva(e.target.checked)}
+            className="h-4 w-4 accent-[#49304F]"
+          />
+          Sigue suscrita (desmárcalo si se da de baja)
+        </label>
+      )}
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <button type="submit" disabled={guardando || importeMal} className={BTN_PRIMARIO}>
+          {guardando ? "Guardando..." : "Guardar"}
+        </button>
+        <button type="button" onClick={onCancelar} className={BTN_SECUNDARIO}>
+          Cancelar
+        </button>
+        {onBorrar && (
+          <button
+            type="button"
+            onClick={onBorrar}
+            className="ml-auto text-sm text-[#b42318] hover:underline"
+          >
+            Borrar de la lista
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
