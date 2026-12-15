@@ -5,7 +5,7 @@ import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { datosDeSesion, formatearDireccion, idDe } from "../../../lib/stripeDatos";
 import { nombreMes } from "../../../lib/pedidosMensuales";
 import { avisarAlMovil } from "../../../lib/avisos";
-import { mandarCorreo } from "../../../lib/correos";
+import { esRegalo, mandarCorreo } from "../../../lib/correos";
 
 export const runtime = "nodejs";
 
@@ -80,9 +80,10 @@ async function guardarPedido(session: Stripe.Checkout.Session) {
       etiquetas: esSuscripcion ? ["tada", "seedling"] : ["envelope_with_arrow"],
     });
 
-    // Correo a la clienta: bienvenida si se suscribe, gracias si compra
-    // un capítulo suelto o un regalo.
-    await mandarCorreo(esSuscripcion ? "bienvenida" : "pedido", clienta.email, clienta.nombre);
+    // Correo a la clienta: bienvenida (suscripción o pago único) o gracias
+    // por el regalo.
+    const carta = esSuscripcion ? "bienvenida" : esRegalo(productos) ? "regalo" : "pagoUnico";
+    await mandarCorreo(carta, clienta.email, clienta.nombre);
   }
 
   // La suscripción se apunta también en "suscriptoras" con los datos de envío.

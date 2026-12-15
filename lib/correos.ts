@@ -2,7 +2,8 @@
 // (https://resend.com) desde el dominio jardindelasherederas.es.
 //
 // - Bienvenida: cuando alguien se suscribe (aviso de Stripe).
-// - Gracias por tu pedido: capítulo suelto o regalo (aviso de Stripe).
+// - Bienvenida de pago único: capítulo suelto (aviso de Stripe).
+// - Gracias por tu regalo: regalos (aviso de Stripe).
 // - Tu sobre ya ha salido: cuando marcas un pedido como «Enviado» en
 //   /admin/pedidos (solo la primera vez, y nunca en los pagos en mano).
 //
@@ -23,6 +24,7 @@ const WEB = "https://www.jardindelasherederas.es";
 type Carta = {
   asunto: string;
   // Párrafos del cuerpo. {nombre} se cambia por el nombre de la clienta.
+  // Lo que va entre **dos asteriscos** sale en negrita.
   parrafos: string[];
 };
 
@@ -31,19 +33,33 @@ export const TEXTOS = {
     asunto: "Bienvenida al Jardín, Heredera",
     parrafos: [
       "Querida {nombre}:",
-      "Acabas de cruzar la verja del Jardín, y no sabes la ilusión que me hace. Desde hoy formas parte de las Herederas, y cada mes te llegará al buzón un sobre lacrado con un capítulo nuevo de la historia y los papeles de Nochelí que lo acompañan.",
-      "Empezarás por el principio, por la primera entrega, para que no te pierdas nada de lo que se cuece en la corte. Cada sobre lo escribo, lo imprimo y lo preparo yo a mano, así que te pido un poquito de paciencia: en cuanto el tuyo salga hacia tu casa, te escribiré por aquí para que estés pendiente del buzón.",
-      "Si tienes cualquier duda, o quieres corregir tu dirección, contesta a este correo y me llegará a mí.",
-      "Con cariño y un poco de tinta en los dedos,",
+      "¡Soy Lilimuun y te doy la bienvenida al Jardín! Acabas de cruzar la verja, y no sabes la ilusión que me hace. Muchísimas gracias por suscribirte. Te cuento cómo funciona a partir de ahora:",
+      "**Tu primer sobre.** Todas las Herederas empiezan por el principio, así que tu primer sobre traerá el capítulo 1, lacrado y con los papeles de Nochelí que lo acompañan. Cada sobre lo escribo, lo imprimo y lo preparo yo a mano, y en cuanto el tuyo salga hacia tu casa te escribiré por aquí para que estés pendiente del buzón.",
+      "**Cómo funciona la suscripción.** La fecha de corte es el día 5 de cada mes. Las suscripciones que entran antes del día 5 reciben el sobre de ese mes; si te suscribes después, tu siguiente sobre llegará con el envío del mes siguiente. Cada mes recibirás un capítulo nuevo, siguiendo la historia en orden.",
+      "**Total libertad.** Puedes pausar o cancelar tu suscripción cuando quieras. Solo tienes que escribirme.",
+      "Cualquier duda, o si quieres corregir tu dirección, contesta a este correo y me llegará a mí. ¡Espero que disfrutes mucho de tu primer sobre!",
+      "Un abrazo y un poco de tinta en los dedos,",
     ],
   },
-  pedido: {
-    asunto: "Tu pedido ha llegado al Jardín",
+  pagoUnico: {
+    asunto: "Bienvenida al Jardín",
     parrafos: [
       "Querida {nombre}:",
-      "Gracias por tu pedido. Ya lo tengo apuntado en mi mesa y me pongo con él: lo preparo a mano, con su lacre y su cinta, y en cuanto salga hacia su destino te escribiré por aquí.",
+      "¡Soy Lilimuun y te doy la bienvenida al Jardín! Muchísimas gracias por unirte. Te cuento qué pasa ahora:",
+      "**Tu sobre.** Ya lo tengo apuntado en mi mesa y me pongo con él: lo preparo a mano, con su lacre y su cinta. Si Correos va bien, la próxima semana recibirás en casa tu primer sobre con el capítulo 1, y el día que salga te escribiré por aquí. Ábrelo con calma, con un café o una manta, que está pensado para disfrutarlo así.",
+      "**Tu compra.** Has elegido el pago único, así que no tienes que hacer nada más: no habrá cargos recurrentes ni renovaciones automáticas.",
+      "**¿Y después?** Si te enamoras del formato y quieres seguir recibiendo la historia, puedes suscribirte cuando quieras. Solo tienes que escribirme, o hacerlo desde la web, y te lo dejo todo preparado.",
+      "Cualquier duda, o si la dirección no es correcta, contesta a este correo y me llegará a mí. ¡Espero que disfrutes mucho de tu primer sobre!",
+      "Un abrazo,",
+    ],
+  },
+  regalo: {
+    asunto: "Tu regalo ha llegado al Jardín",
+    parrafos: [
+      "Querida {nombre}:",
+      "¡Soy Lilimuun! Muchísimas gracias por regalar el Jardín. Ya tengo tu pedido apuntado en mi mesa y me pongo con él: lo preparo a mano, con su lacre y su cinta, y en cuanto salga hacia su destino te escribiré por aquí.",
       "Si tienes cualquier duda, o la dirección no es correcta, contesta a este correo y me llegará a mí.",
-      "Con cariño,",
+      "Un abrazo,",
     ],
   },
   enviado: {
@@ -77,6 +93,10 @@ function escapar(texto: string) {
     .replace(/"/g, "&quot;");
 }
 
+function negritas(html: string) {
+  return html.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#49304F;">$1</strong>');
+}
+
 // Solo el nombre de pila: «María López» → «María».
 function nombreDePila(nombre: string | null | undefined) {
   const n = nombre?.trim().split(/\s+/)[0];
@@ -87,7 +107,7 @@ function componer(carta: Carta, nombre: string | null | undefined) {
   const pila = nombreDePila(nombre);
   const parrafos = carta.parrafos.map((p) => p.replace(/\{nombre\}/g, pila));
 
-  const texto = [...parrafos, FIRMA, "", PIE].join("\n\n");
+  const texto = [...parrafos.map((p) => p.replace(/\*\*/g, "")), FIRMA, "", PIE].join("\n\n");
 
   const html = `<!DOCTYPE html>
 <html lang="es">
@@ -100,7 +120,7 @@ function componer(carta: Carta, nombre: string | null | undefined) {
         </td></tr>
         <tr><td style="padding:0 32px;"><hr style="border:none;border-top:1px solid #e2d4b7;margin:12px 0 20px;"></td></tr>
         <tr><td style="padding:0 32px 8px;font-family:Georgia,'Times New Roman',serif;color:#3b2a40;font-size:17px;line-height:1.6;">
-          ${parrafos.map((p) => `<p style="margin:0 0 16px;">${escapar(p)}</p>`).join("\n          ")}
+          ${parrafos.map((p) => `<p style="margin:0 0 16px;">${negritas(escapar(p))}</p>`).join("\n          ")}
           <p style="margin:8px 0 24px;font-style:italic;font-size:20px;color:#49304F;">${FIRMA}</p>
         </td></tr>
         <tr><td style="padding:16px 32px 24px;border-top:1px solid #e2d4b7;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:12px;color:#8a7a6a;">

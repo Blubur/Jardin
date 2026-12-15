@@ -135,7 +135,8 @@ La web escribe sola a las clientas con **Resend** (`lib/correos.ts`, donde
 están también los textos):
 
 - **Bienvenida** cuando alguien se suscribe.
-- **Gracias por tu pedido** con un capítulo suelto o un regalo.
+- **Bienvenida de pago único** con un capítulo suelto, y **gracias por tu
+  regalo** con un regalo.
 - **Tu sobre ya va de camino** la primera vez que marcas un pedido como
   «Enviado» en /admin/pedidos (no en los pagos en mano).
 
