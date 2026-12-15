@@ -35,6 +35,12 @@ type Suscriptora = {
   notas?: string | null;
 };
 
+const TIPOS: Record<string, string> = {
+  suscripcion: "alta de suscripción",
+  renovacion: "mes de suscripción (Stripe)",
+  en_mano: "mes de suscripción (en mano)",
+};
+
 const ACTIVAS = ["active", "trialing", "past_due"];
 const esActiva = (s: Suscriptora) => ACTIVAS.includes(String(s.estado));
 
@@ -499,7 +505,7 @@ export default function PedidosPage() {
                       <p className="font-medium">{p.productos ?? "Pedido"}</p>
                       <p className="text-sm text-[#6b7280]">
                         {fecha(p.pagado_en)} · {euros(p.importe_centimos, p.moneda)}
-                        {p.tipo === "suscripcion" ? " · alta de suscripción" : ""}
+                        {TIPOS[p.tipo] ? ` · ${TIPOS[p.tipo]}` : ""}
                       </p>
                     </div>
                     <label className="flex cursor-pointer items-center gap-2 rounded-md border border-[#d5d8df] px-3 py-1.5 text-sm">
