@@ -151,6 +151,8 @@ export default function PedidosPage() {
     });
     if (res.ok) {
       setPedidos((lista) => lista.map((x) => (x.id === p.id ? { ...x, enviado } : x)));
+      const r = await res.json().catch(() => ({}));
+      setAviso(r.correo ? `Le he escrito a ${r.correo} para avisarla de que su sobre va de camino.` : "");
     } else {
       setError("No se pudo guardar el cambio. Inténtalo otra vez.");
     }

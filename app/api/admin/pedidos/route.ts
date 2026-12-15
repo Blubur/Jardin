@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { comprobarAdmin } from "../../../../lib/adminAuth";
 import { crearPedidosEnMano } from "../../../../lib/pedidosMensuales";
+import { esRegalo, mandarCorreo } from "../../../../lib/correos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,8 @@ export async function GET(req: Request) {
 }
 
 // Marca o desmarca un pedido como enviado: { id, enviado }
+// La primera vez que se marca, se escribe a la clienta para avisarla de que
+// su sobre va de camino (salvo en los pagos en mano, que entregas tú).
 export async function PATCH(req: Request) {
   const rechazo = await comprobarAdmin(req);
   if (rechazo) return rechazo;
@@ -45,6 +48,12 @@ export async function PATCH(req: Request) {
   if (!Number.isInteger(id) || typeof enviado !== "boolean") {
     return NextResponse.json({ error: "Datos no válidos" }, { status: 400 });
   }
+
+  const { data: antes } = await supabaseAdmin
+    .from("pedidos")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
 
   const { data, error } = await supabaseAdmin
     .from("pedidos")
@@ -56,5 +65,24 @@ export async function PATCH(req: Request) {
   if (error || !data) {
     return NextResponse.json({ error: "No se pudo guardar" }, { status: 500 });
   }
-  return NextResponse.json(data);
+
+  // aviso_envio_en existe tras ejecutar supabase/aviso-envio.sql; sirve para
+  // no escribir dos veces si se desmarca y se vuelve a marcar.
+  let correo: string | null = null;
+  if (enviado && antes && !antes.enviado && !antes.aviso_envio_en && antes.tipo !== "en_mano") {
+    const ok = await mandarCorreo(
+      esRegalo(antes.productos) ? "enviadoRegalo" : "enviado",
+      antes.email,
+      antes.nombre
+    );
+    if (ok) {
+      correo = antes.email;
+      await supabaseAdmin
+        .from("pedidos")
+        .update({ aviso_envio_en: new Date().toISOString() })
+        .eq("id", id);
+    }
+  }
+
+  return NextResponse.json({ ...data, correo });
 }
