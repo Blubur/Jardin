@@ -115,7 +115,8 @@ Configuración (ya hecha en producción):
 
 ### Aviso al móvil
 
-Con cada suscripción o pedido nuevo (no con los cobros de cada mes), la web
+Con cada suscripción o pedido nuevo (no con los cobros de cada mes) y cuando
+alguien cancela su suscripción (o anula la cancelación), la web
 manda una notificación al móvil mediante la app gratuita **ntfy**
 (`lib/avisos.ts`). Para activarlo:
 
