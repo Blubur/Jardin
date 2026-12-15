@@ -168,6 +168,84 @@ async function guardarCobroMensual(factura: Stripe.Invoice) {
   if (error) throw error;
 }
 
+type Suscriptora = { nombre: string | null; email: string | null; plan: string | null };
+
+async function leerSuscriptora(id: string): Promise<Suscriptora | null> {
+  const { data } = await supabaseAdmin
+    .from("suscriptoras")
+    .select("nombre, email, plan")
+    .eq("stripe_subscription_id", id)
+    .maybeSingle();
+  return data;
+}
+
+function fechaCorta(segundos: number | null | undefined): string | null {
+  if (!segundos) return null;
+  return new Date(segundos * 1000).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Madrid",
+  });
+}
+
+// Aviso al móvil cuando alguien cancela (o se lo piensa mejor y reactiva).
+//
+// Cuando una suscriptora cancela desde el portal, Stripe no la corta en el
+// acto: la deja activa hasta el final del mes pagado (customer.subscription.
+// updated con la baja programada) y ese día la termina (customer.subscription.
+// deleted). Se avisa en el primer momento, y el día del final solo si no se
+// había avisado antes (p. ej. si se cancela desde Stripe al instante o por
+// impago).
+async function avisarDeBaja(
+  event: Stripe.Event,
+  sub: Stripe.Subscription,
+  guardada: Suscriptora | null
+) {
+  const quien = guardada?.nombre ?? guardada?.email ?? "Una suscriptora";
+  const programada = (s: Partial<Stripe.Subscription>) =>
+    Boolean(s.cancel_at_period_end) || Boolean(s.cancel_at);
+
+  if (event.type === "customer.subscription.updated") {
+    const previo = (event.data.previous_attributes ?? {}) as Partial<Stripe.Subscription>;
+    const cambioBaja = "cancel_at_period_end" in previo || "cancel_at" in previo;
+    if (!cambioBaja) return;
+
+    const ahora = programada(sub);
+    const entonces = programada({ ...sub, ...previo });
+    if (ahora && !entonces) {
+      const fin = fechaCorta(sub.cancel_at ?? sub.items?.data?.[0]?.current_period_end);
+      await avisarAlMovil({
+        titulo: "Han cancelado una suscripción",
+        mensaje: [quien, fin ? `Sigue recibiendo sobres hasta el ${fin}.` : null, guardada?.plan]
+          .filter(Boolean)
+          .join("\n"),
+        etiquetas: ["wilted_flower"],
+      });
+    } else if (!ahora && entonces) {
+      await avisarAlMovil({
+        titulo: "¡Ha vuelto!",
+        mensaje: `${quien} ha anulado la cancelación y sigue suscrita.`,
+        etiquetas: ["sparkles"],
+      });
+    }
+    return;
+  }
+
+  // customer.subscription.deleted: la suscripción ya ha terminado.
+  // Si estaba programada, ya se avisó cuando la pidió.
+  if (programada(sub)) return;
+  await avisarAlMovil({
+    titulo: "Suscripción terminada",
+    mensaje: [
+      quien,
+      sub.cancellation_details?.reason === "payment_failed"
+        ? "Se ha cancelado porque no se pudo cobrar."
+        : "Se ha dado de baja.",
+    ].join("\n"),
+    etiquetas: ["wilted_flower"],
+  });
+}
+
 export async function POST(req: Request) {
   const firma = req.headers.get("stripe-signature");
   if (!firma) {
@@ -199,10 +277,17 @@ export async function POST(req: Request) {
         break;
 
       case "customer.subscription.created":
-      case "customer.subscription.updated":
-      case "customer.subscription.deleted":
         await guardarSuscripcion(event.data.object as Stripe.Subscription);
         break;
+
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted": {
+        const sub = event.data.object as Stripe.Subscription;
+        const antes = await leerSuscriptora(sub.id);
+        await guardarSuscripcion(sub);
+        await avisarDeBaja(event, sub, antes);
+        break;
+      }
 
       // Los dos avisan del cobro de una factura; vale con tener activado
       // uno de ellos (si llegan los dos, el pedido no se duplica).
