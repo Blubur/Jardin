@@ -60,8 +60,9 @@ export default function PoliticasPage() {
           </p>
           <p>
             <b>Destinatarios:</b> Stripe (pagos y datos del pedido), el
-            servicio de mensajería de Correos y Vercel (alojamiento web, que
-            no almacena datos de clientas). Si me contactas por WhatsApp,
+            servicio de mensajería de Correos y Vercel (alojamiento web y
+            estadísticas anónimas de visitas, sin cookies; no almacena datos
+            de clientas). Si me contactas por WhatsApp,
             también ese servicio.
           </p>
           <p>
@@ -85,6 +86,13 @@ export default function PoliticasPage() {
             necesita que inicies sesión. El pago se hace en la página de
             Stripe, que puede usar sus propias cookies técnicas necesarias
             para procesarlo.
+          </p>
+          <p>
+            Para saber cuántas personas visitan la web y desde dónde llegan,
+            uso las estadísticas de Vercel Web Analytics. No usan cookies ni
+            guardan nada en tu navegador, y solo me muestran cifras agregadas
+            y anónimas (páginas vistas, país, tipo de dispositivo y la web de
+            la que vienes). No permiten saber quién eres.
           </p>
         </div>
       </section>
