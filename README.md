@@ -94,7 +94,9 @@ no salen la barra ni el pie de página.
 con el correo, el nombre y la dirección que la clienta escribe en Stripe:
 
 - tabla `pedidos`: una fila por cada pago completado, con la casilla
-  `enviado`;
+  `enviado`. Cada mes de suscripción es un pedido: el de las que pagan por
+  Stripe se crea al llegar el cobro (`invoice.paid`), y el de las que pagan
+  en mano se crea solo al abrir `/admin/pedidos` (`lib/pedidosMensuales.ts`);
 - tabla `suscriptoras`: una fila por suscripción, con su estado al día
   (también las que pagan en mano, con `origen = 'en_mano'`).
 
@@ -105,7 +107,8 @@ Configuración (ya hecha en producción):
 2. En Stripe → Desarrolladores → Webhooks, un endpoint con la URL
    `https://www.jardindelasherederas.es/api/webhook` y los eventos
    `checkout.session.completed`, `customer.subscription.created`,
-   `customer.subscription.updated` y `customer.subscription.deleted`
+   `customer.subscription.updated`, `customer.subscription.deleted` e
+   `invoice.paid`
    (y `checkout.session.async_payment_succeeded` si algún día se acepta
    domiciliación SEPA).
 3. En cada enlace de pago de Stripe, activar "Recoger dirección de envío".

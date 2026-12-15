@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { comprobarAdmin } from "../../../../lib/adminAuth";
+import { crearPedidosEnMano } from "../../../../lib/pedidosMensuales";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,14 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const rechazo = await comprobarAdmin(req);
   if (rechazo) return rechazo;
+
+  // El pedido de este mes de las que pagan en mano se crea al abrir el panel.
+  // Si falla, se ven igualmente los pedidos que ya hay.
+  try {
+    await crearPedidosEnMano();
+  } catch (e) {
+    console.error("No se pudieron crear los pedidos en mano del mes:", e);
+  }
 
   const [pedidos, suscriptoras] = await Promise.all([
     supabaseAdmin.from("pedidos").select("*").order("pagado_en", { ascending: false }).limit(500),

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "../../../lib/stripe";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
-import { datosDeSesion, idDe } from "../../../lib/stripeDatos";
+import { datosDeSesion, formatearDireccion, idDe } from "../../../lib/stripeDatos";
+import { nombreMes } from "../../../lib/pedidosMensuales";
 
 export const runtime = "nodejs";
 
@@ -12,8 +13,8 @@ export const runtime = "nodejs";
 // aquí no hay cuenta de usuaria: cada pago se guarda con el correo, el nombre,
 // el teléfono y la dirección que la clienta escribe en Stripe.
 //
-// - Tabla "pedidos": una fila por cada pago completado (suscripción,
-//   capítulo suelto o regalo de Navidad).
+// - Tabla "pedidos": una fila por cada pago completado (alta de suscripción,
+//   cada mes de suscripción que se cobra, capítulo suelto o regalo).
 // - Tabla "suscriptoras": una fila por suscripción, con su estado al día
 //   (activa, pago pendiente, cancelada...).
 //
@@ -91,6 +92,57 @@ async function guardarSuscripcion(
   if (error) throw error;
 }
 
+// Cobro de cada mes de una suscripción: crea el pedido «por enviar» de ese
+// mes. El primer mes ya lo apunta checkout.session.completed (el alta), así
+// que aquí solo entran las renovaciones.
+async function guardarCobroMensual(factura: Stripe.Invoice) {
+  if (factura.billing_reason !== "subscription_cycle") return;
+
+  // Según la versión de la API de Stripe del aviso, la suscripción viene en
+  // un sitio u otro.
+  const antigua = (factura as unknown as { subscription?: string | { id: string } | null })
+    .subscription;
+  const subId =
+    idDe(factura.parent?.subscription_details?.subscription ?? null) ?? idDe(antigua ?? null);
+  if (!subId) return;
+
+  // Los datos de envío guardados de la suscriptora (incluidos los corregidos
+  // a mano en el panel) mandan sobre los de la factura.
+  const { data: s } = await supabaseAdmin
+    .from("suscriptoras")
+    .select("*")
+    .eq("stripe_subscription_id", subId)
+    .maybeSingle();
+
+  const fecha = new Date(factura.created * 1000);
+  const plan =
+    s?.plan ||
+    factura.lines?.data?.[0]?.description ||
+    "Suscripción mensual";
+
+  const { error } = await supabaseAdmin.from("pedidos").upsert(
+    {
+      stripe_session_id: factura.id,
+      tipo: "renovacion",
+      productos: `${plan} · ${nombreMes(fecha)}`,
+      importe_centimos: factura.amount_paid,
+      moneda: factura.currency,
+      email: s?.email ?? factura.customer_email ?? null,
+      nombre: s?.nombre ?? factura.customer_shipping?.name ?? factura.customer_name ?? null,
+      telefono: s?.telefono ?? factura.customer_phone ?? null,
+      direccion:
+        s?.direccion ??
+        formatearDireccion(factura.customer_shipping?.address) ??
+        formatearDireccion(factura.customer_address),
+      stripe_customer_id: idDe(factura.customer),
+      stripe_subscription_id: subId,
+      pagado_en: fecha.toISOString(),
+    },
+    { onConflict: "stripe_session_id", ignoreDuplicates: true }
+  );
+  if (error) throw error;
+}
+
 export async function POST(req: Request) {
   const firma = req.headers.get("stripe-signature");
   if (!firma) {
@@ -125,6 +177,10 @@ export async function POST(req: Request) {
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
         await guardarSuscripcion(event.data.object as Stripe.Subscription);
+        break;
+
+      case "invoice.paid":
+        await guardarCobroMensual(event.data.object as Stripe.Invoice);
         break;
     }
   } catch (e) {
