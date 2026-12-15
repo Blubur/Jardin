@@ -152,6 +152,22 @@ Para activarlo:
 
 Sin `RESEND_API_KEY` no se manda ningún correo y todo funciona igual.
 
+## Google y vistas previas al compartir
+
+- Título y descripción de Google para toda la web, y la imagen que sale al
+  compartir un enlace: `lib/seo.ts` (la imagen es `public/vista-previa.png`,
+  1200 × 630).
+- Título y descripción de cada página: el `metaPagina(...)` de su `page.tsx`
+  o `layout.tsx`.
+- `/sitemap.xml` (lista de páginas para Google): `app/sitemap.ts`. Si creas una
+  página pública nueva, añádela ahí.
+- `/robots.txt`: `app/robots.ts`. Las páginas de cuenta y administración llevan
+  «noindex» para que no salgan en Google.
+- La portada lleva datos estructurados (quién eres, el libro y los precios de los
+  planes, sacados de los mismos textos que se ven) y `/faq` lleva sus preguntas.
+- Google Search Console: propiedad de dominio `jardindelasherederas.es`,
+  verificada con un registro TXT en el DNS de Vercel.
+
 ## Variables de entorno (Vercel → Settings → Environment Variables)
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`

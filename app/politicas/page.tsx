@@ -1,6 +1,10 @@
-export const metadata = {
-  title: "Políticas | El Jardín de las Herederas",
-};
+import { metaPagina } from "@/lib/seo";
+
+export const metadata = metaPagina(
+  "Aviso legal y políticas",
+  "Aviso legal, privacidad, cookies, condiciones de compra, envíos y desistimiento de El Jardín de las Herederas.",
+  "/politicas"
+);
 
 export default function PoliticasPage() {
   return (

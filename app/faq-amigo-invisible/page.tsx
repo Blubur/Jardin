@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
+import { metaPagina } from "@/lib/seo";
 
-export const metadata = {
-  title: "FAQ del amigo invisible · El Jardín de las Herederas",
-};
+export const metadata = metaPagina(
+  "Preguntas del amigo invisible",
+  "Regala una carta de El Jardín de las Herederas en el amigo invisible: un capítulo de novela de fantasía en papel con su papelería ilustrada, enviado por correo.",
+  "/faq-amigo-invisible"
+);
 
 // Siempre datos frescos: lo que edites en el panel se ve al recargar
 export const revalidate = 0;

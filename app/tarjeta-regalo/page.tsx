@@ -1,8 +1,10 @@
 import BotonImprimir from "./BotonImprimir";
 
 export const metadata = {
-  title: "Tarjeta regalo · El Jardín de las Herederas",
+  title: "Tarjeta regalo",
   description: "Imprime la tarjeta para regalar El Jardín de las Herederas en mano.",
+  // Es solo para imprimir: mejor que no salga en Google.
+  robots: { index: false, follow: true },
 };
 
 // Tarjeta para imprimir y dar en mano a quien recibe el regalo.
