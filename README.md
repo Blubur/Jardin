@@ -129,12 +129,36 @@ manda una notificación al móvil mediante la app gratuita **ntfy**
 
 Sin la variable no se avisa y todo funciona igual.
 
+### Correos a las suscriptoras
+
+La web escribe sola a las clientas con **Resend** (`lib/correos.ts`, donde
+están también los textos):
+
+- **Bienvenida** cuando alguien se suscribe.
+- **Bienvenida de pago único** con un capítulo suelto, y **gracias por tu
+  regalo** con un regalo.
+- **Tu sobre ya va de camino** la primera vez que marcas un pedido como
+  «Enviado» en /admin/pedidos (no en los pagos en mano).
+
+Para activarlo:
+
+1. En resend.com, dominio `jardindelasherederas.es` verificado (registros DNS
+   en Nominalia).
+2. En Supabase → SQL Editor, ejecutar `supabase/aviso-envio.sql`.
+3. En Resend → API Keys, crear una clave con permiso «Sending access» y
+   ponerla en Vercel como `RESEND_API_KEY`. Añadir también
+   `CORREO_RESPUESTAS` con tu correo de verdad, para que las respuestas te
+   lleguen. Después, volver a desplegar.
+
+Sin `RESEND_API_KEY` no se manda ningún correo y todo funciona igual.
+
 ## Variables de entorno (Vercel → Settings → Environment Variables)
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 - `NTFY_TOPIC` (opcional: tema de ntfy para el aviso al móvil)
+- `RESEND_API_KEY`, `CORREO_RESPUESTAS` (correos a las clientas; `CORREO_REMITENTE` opcional)
 - `STRIPE_PRICE_SUSCRIPCION`, `STRIPE_PRICE_CAPITULO`,
   `STRIPE_COUPON_PREVENTA` (solo para las páginas antiguas con cuenta)
 - `NEXT_PUBLIC_SITE_URL`
