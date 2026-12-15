@@ -95,7 +95,7 @@ con el correo, el nombre y la dirección que la clienta escribe en Stripe:
 
 - tabla `pedidos`: una fila por cada pago completado, con la casilla
   `enviado`. Cada mes de suscripción es un pedido: el de las que pagan por
-  Stripe se crea al llegar el cobro (`invoice.paid`), y el de las que pagan
+  Stripe se crea al llegar el cobro (`invoice.paid` o `invoice.payment_succeeded`), y el de las que pagan
   en mano se crea solo al abrir `/admin/pedidos` (`lib/pedidosMensuales.ts`);
 - tabla `suscriptoras`: una fila por suscripción, con su estado al día
   (también las que pagan en mano, con `origen = 'en_mano'`).
@@ -108,7 +108,7 @@ Configuración (ya hecha en producción):
    `https://www.jardindelasherederas.es/api/webhook` y los eventos
    `checkout.session.completed`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted` e
-   `invoice.paid`
+   `invoice.paid` (o `invoice.payment_succeeded`, que sirve igual)
    (y `checkout.session.async_payment_succeeded` si algún día se acepta
    domiciliación SEPA).
 3. En cada enlace de pago de Stripe, activar "Recoger dirección de envío".

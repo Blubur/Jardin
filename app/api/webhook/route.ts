@@ -179,7 +179,10 @@ export async function POST(req: Request) {
         await guardarSuscripcion(event.data.object as Stripe.Subscription);
         break;
 
+      // Los dos avisan del cobro de una factura; vale con tener activado
+      // uno de ellos (si llegan los dos, el pedido no se duplica).
       case "invoice.paid":
+      case "invoice.payment_succeeded":
         await guardarCobroMensual(event.data.object as Stripe.Invoice);
         break;
     }
