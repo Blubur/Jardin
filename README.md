@@ -113,11 +113,27 @@ Configuración (ya hecha en producción):
    domiciliación SEPA).
 3. En cada enlace de pago de Stripe, activar "Recoger dirección de envío".
 
+### Aviso al móvil
+
+Con cada suscripción o pedido nuevo (no con los cobros de cada mes), la web
+manda una notificación al móvil mediante la app gratuita **ntfy**
+(`lib/avisos.ts`). Para activarlo:
+
+1. Instalar ntfy en el móvil (App Store o Google Play).
+2. En la app, «+» → suscribirse a un tema con un nombre largo e
+   inventado (p. ej. `jardin-avisos-` seguido de letras al azar). Quien sepa
+   el nombre podría leer los avisos, así que no lo compartas.
+3. En Vercel → Settings → Environment Variables, añadir `NTFY_TOPIC` con
+   ese mismo nombre (entorno Production) y volver a desplegar.
+
+Sin la variable no se avisa y todo funciona igual.
+
 ## Variables de entorno (Vercel → Settings → Environment Variables)
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+- `NTFY_TOPIC` (opcional: tema de ntfy para el aviso al móvil)
 - `STRIPE_PRICE_SUSCRIPCION`, `STRIPE_PRICE_CAPITULO`,
   `STRIPE_COUPON_PREVENTA` (solo para las páginas antiguas con cuenta)
 - `NEXT_PUBLIC_SITE_URL`
