@@ -4,6 +4,7 @@ import { stripe } from "../../../lib/stripe";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { datosDeSesion, formatearDireccion, idDe } from "../../../lib/stripeDatos";
 import { nombreMes } from "../../../lib/pedidosMensuales";
+import { avisarAlMovil } from "../../../lib/avisos";
 
 export const runtime = "nodejs";
 
@@ -38,7 +39,7 @@ async function guardarPedido(session: Stripe.Checkout.Session) {
   const clienta = datosDeSesion(session);
   const productos = await productosDe(session);
 
-  const { error } = await supabaseAdmin.from("pedidos").upsert(
+  const { data: nuevo, error } = await supabaseAdmin.from("pedidos").upsert(
     {
       stripe_session_id: session.id,
       tipo: session.mode === "subscription" ? "suscripcion" : "pago",
@@ -52,8 +53,32 @@ async function guardarPedido(session: Stripe.Checkout.Session) {
       pagado_en: new Date(session.created * 1000).toISOString(),
     },
     { onConflict: "stripe_session_id", ignoreDuplicates: true }
-  );
+  ).select("id");
   if (error) throw error;
+
+  // Aviso al móvil solo la primera vez (si Stripe repite el aviso, el pedido
+  // ya existe y "nuevo" viene vacío).
+  if (nuevo?.length) {
+    const esSuscripcion = session.mode === "subscription";
+    const importe =
+      session.amount_total != null
+        ? new Intl.NumberFormat("es-ES", {
+            style: "currency",
+            currency: (session.currency ?? "eur").toUpperCase(),
+          }).format(session.amount_total / 100)
+        : "";
+    await avisarAlMovil({
+      titulo: esSuscripcion ? "¡Nueva suscriptora!" : "¡Nuevo pedido!",
+      mensaje: [
+        clienta.nombre ?? clienta.email ?? "Alguien",
+        [productos, importe].filter(Boolean).join(" · "),
+        clienta.direccion,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      etiquetas: esSuscripcion ? ["tada", "seedling"] : ["envelope_with_arrow"],
+    });
+  }
 
   // La suscripción se apunta también en "suscriptoras" con los datos de envío.
   const subId = idDe(session.subscription);
